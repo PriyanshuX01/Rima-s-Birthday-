@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RIMA | 30s PRECISION SYNC</title>
+    <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Syncopate:wght@700&family=Outfit:wght@100;400;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        :root { --p: #ff00a0; --g: #d4af37; --bg: #000000; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: var(--bg); color: #fff; font-family: 'Outfit', sans-serif; overflow: hidden; height: 100vh; perspective: 2000px; }
+
+        @keyframes shake {
+            0%, 100% { transform: translate(0, 0); }
+            25% { transform: translate(-8px, 5px) rotate(-1deg); }
+            50% { transform: translate(8px, -5px) rotate(1deg); }
+            75% { transform: translate(-8px, -5px) rotate(-1deg); }
+        }
+        .bomb-shake { animation: shake 0.3s ease-in-out infinite; }
+
+        .universe { position: fixed; width: 100%; height: 100%; background: radial-gradient(circle at 50% 50%, #2a0015 0%, #000 80%); z-index: -1; }
+        .stage { position: relative; width: 85vw; height: 80vh; margin: 10vh auto; }
+
+        .panel {
+            position: absolute; width: 100%; height: 100%;
+            background: rgba(255, 255, 255, 0.02); backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 60px;
+            display: none; flex-direction: column; align-items: center; justify-content: center;
+            padding: 40px; text-align: center;
+            opacity: 0; filter: blur(40px); transform: scale(1.1);
+            transition: all 0.8s cubic-bezier(0.19, 1, 0.22, 1);
+        }
+        .panel.active { display: flex; opacity: 1; filter: blur(0px); transform: scale(1); }
+
+        .neon-text { font-family: 'Pacifico', cursive; font-size: clamp(3rem, 8vw, 7rem); background: linear-gradient(to bottom, #fff, var(--p)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 20px var(--p)); }
+        .portrait-clean { width: 280px; height: 380px; border-radius: 30px; object-fit: cover; border: 6px solid #fff; box-shadow: 0 0 50px rgba(255,0,160,0.3); }
+        
+        .gallery-container { position: relative; width: 100%; height: 350px; display: flex; justify-content: center; align-items: center; }
+        .card-3d { position: absolute; width: 210px; height: 310px; border-radius: 25px; transition: 0.6s cubic-bezier(0.4, 0, 0.2, 1); opacity: 0; }
+        .card-3d img { width: 100%; height: 100%; object-fit: cover; border-radius: 25px; }
+        .card-3d.active { opacity: 1; transform: scale(1.2) translateZ(100px); z-index: 10; border: 3px solid var(--p); box-shadow: 0 0 30px var(--p); }
+        .card-3d.left { opacity: 0.1; transform: translateX(-300px); filter: blur(10px); }
+        .card-3d.right { opacity: 0.1; transform: translateX(300px); filter: blur(10px); }
+
+        .overlay-start { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 9999; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.8s; }
+        .start-btn { font-family: 'Syncopate'; font-size: 1.2rem; letter-spacing: 8px; color: #fff; border: 1px solid #fff; padding: 20px 40px; border-radius: 50px; }
+    </style>
+</head>
+<body>
+
+    <div class="overlay-start" id="overlay" onclick="startCinematic()">
+        <div class="start-btn">TAP TO PLAY ANTHEM</div>
+    </div>
+
+    <audio id="bgMusic">
+        <source src="HBDR2.mp3" type="audio/mpeg">
+    </audio>
+
+    <div class="universe"></div>
+
+    <div class="stage" id="mainStage">
+        <div class="panel active" id="p-1">
+            <h1 class="neon-text">Happy B'Day</h1>
+            <h2 style="font-size: 3rem; font-family: 'Syncopate'; letter-spacing: 20px;">RIMA</h2>
+        </div>
+
+        <div class="panel" id="p-2">
+            <img src="RIMA.jpg" class="portrait-clean">
+            <h3 style="font-family: 'Pacifico'; font-size: 2.5rem; color: var(--g); margin-top:15px;">Radiance</h3>
+        </div>
+
+        <div class="panel" id="p-3">
+            <h2 style="font-family: 'Syncopate'; letter-spacing: 12px; margin-bottom: 20px; color: var(--g);">INFINITY GALLERY</h2>
+            <div class="gallery-container" id="gal"></div>
+        </div>
+
+        <div class="panel" id="p-4">
+            <h1 class="neon-text" style="font-size: 4rem;">EXPLOSION!</h1>
+            <div id="cake" style="font-size: 180px;">🎂</div>
+        </div>
+
+        <div class="panel" id="p-5">
+            <h1 class="neon-text" style="font-size: 5rem;">Stay Epic</h1>
+            <p style="letter-spacing: 10px; opacity: 0.7;">FOR RIMA</p>
+            <div style="margin-top: 50px; font-family: 'Syncopate'; font-size: 0.7rem; color: var(--g); letter-spacing: 10px;">DESIGNED BY PRIYANSHU</div>
+        </div>
+    </div>
+
+    <script>
+        const music = document.getElementById('bgMusic');
+        const stage = document.getElementById('mainStage');
+        let cur = 1;
+
+        function startCinematic() {
+            document.getElementById('overlay').style.opacity = '0';
+            setTimeout(() => document.getElementById('overlay').style.display = 'none', 800);
+            music.play();
+            
+            // TIMELINE SYNC
+            setTimeout(() => switchPanel(2), 2000);   // Show Photo at 2s
+            setTimeout(() => switchPanel(3), 4000);   // Start Gallery at 4s
+            setTimeout(() => switchPanel(4), 22000);  // Start Cake at 22s
+            setTimeout(() => autoBomb(), 22500);      // Blast at 22.5s
+            setTimeout(() => switchPanel(5), 26500);  // Finale at 26.5s
+        }
+
+        function switchPanel(id) {
+            document.getElementById(`p-${cur}`).classList.remove('active');
+            setTimeout(() => {
+                document.getElementById(`p-${cur}`).style.display = 'none';
+                cur = id;
+                const next = document.getElementById(`p-${cur}`);
+                next.style.display = 'flex';
+                void next.offsetWidth;
+                next.classList.add('active');
+            }, 600);
+        }
+
+        function autoBomb() {
+            confetti({ particleCount: 1000, spread: 250, origin: { y: 0.6 }, colors: ['#ff00a0', '#00f3ff', '#ffffff', '#d4af37'] });
+            stage.classList.add('bomb-shake');
+            setTimeout(() => stage.classList.remove('bomb-shake'), 3500);
+        }
+
+        // Gallery Logic (Fast rotation to show all 27 photos in 18s)
+        const gal = document.getElementById('gal');
+        for(let i=2; i<=28; i++) {
+            const d = document.createElement('div');
+            d.className = 'card-3d'; d.id = `c-${i}`;
+            const img = document.createElement('img'); img.src = `rima${i}.jpeg`;
+            d.appendChild(img); gal.appendChild(d);
+        }
+
+        let sIdx = 2;
+        setInterval(() => {
+            if(cur === 3) { // Only rotate when on Gallery panel
+                document.querySelectorAll('.card-3d').forEach(c => c.className = 'card-3d');
+                let p = sIdx === 2 ? 28 : sIdx - 1; let n = sIdx === 28 ? 2 : sIdx + 1;
+                const t = document.getElementById(`c-${sIdx}`);
+                if(t) { 
+                    t.classList.add('active'); 
+                    document.getElementById(`c-${p}`).classList.add('left'); 
+                    document.getElementById(`c-${n}`).classList.add('right'); 
+                }
+                sIdx = (sIdx === 28) ? 2 : sIdx + 1;
+            }
+        }, 650); // Fast speed (0.65s per photo) to cycle 27 photos in ~18s
+    </script>
+</body>
+</html>
